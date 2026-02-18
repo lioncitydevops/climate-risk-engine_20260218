@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Integrated Climate Risk Engine v3.0</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f5f6fa;--surface:#fff;--surface-alt:#f0f2f8;--border:#dfe3ed;--border-light:#e8ecf4;--text-primary:#121826;--text-secondary:#3d4663;--text-muted:#6b7694;--text-faint:#9ba5bd;--accent:#4361ee;--accent-light:#e8edfd;--red:#e5383b;--red-bg:#fef1f1;--red-border:#fdd;--orange:#e07000;--orange-bg:#fff8f0;--orange-border:#ffe0b2;--green:#0d8050;--green-bg:#edf8f2;--green-border:#b7e4cc;--blue:#0070c0;--blue-bg:#f0f7ff;--blue-border:#b6d9f7;--purple:#6c3aed;--purple-bg:#f4f0ff;--cyan:#0891b2;--cyan-bg:#ecfeff;--teal:#0f766e;--shadow-sm:0 1px 3px rgba(0,0,0,.05);--shadow-md:0 4px 12px rgba(0,0,0,.07);--radius:10px;--radius-sm:7px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text-primary);line-height:1.55;-webkit-font-smoothing:antialiased;font-size:13px}
+.header{background:linear-gradient(135deg,#121826,#1e2740);padding:14px 28px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:100;box-shadow:0 2px 12px rgba(0,0,0,.2)}
+.header-left{display:flex;align-items:center;gap:14px}
+.logo{width:38px;height:38px;border-radius:9px;background:linear-gradient(135deg,#4361ee,#38b6ff);display:flex;align-items:center;justify-content:center;font-size:18px;color:#fff;font-weight:800;box-shadow:0 2px 10px rgba(67,97,238,.4);font-family:'Plus Jakarta Sans',sans-serif}
+.header-title{font-family:'Plus Jakarta Sans',sans-serif;font-size:15px;font-weight:800;color:#fff;letter-spacing:-.02em}
+.header-subtitle{font-size:10.5px;color:rgba(255,255,255,.5);margin-top:1px}
+.header-right{display:flex;align-items:center;gap:12px}
+.header-badge{background:rgba(67,97,238,.15);border:1px solid rgba(67,97,238,.3);border-radius:6px;padding:4px 12px;font-size:10px;color:#7b9aff;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.country-select{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:6px;color:#fff;padding:5px 10px;font-size:11px;font-family:'DM Sans',sans-serif;font-weight:600;cursor:pointer;outline:none}
+.country-select option{background:#1e2740;color:#fff}
+.hdr-btn{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:6px;color:rgba(255,255,255,.7);padding:5px 12px;font-size:11px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .15s;display:flex;align-items:center;gap:5px}
+.hdr-btn:hover{background:rgba(255,255,255,.14);color:#fff}
+.hdr-btn.accent{background:rgba(67,97,238,.12);border-color:rgba(67,97,238,.25);color:#7b9aff}
+.tab-bar{background:var(--surface);border-bottom:1px solid var(--border);padding:0 28px;display:flex;gap:0;overflow-x:auto;scrollbar-width:none}
+.tab-bar::-webkit-scrollbar{display:none}
+.tab-btn{background:none;border:none;border-bottom:2.5px solid transparent;color:var(--text-muted);padding:12px 18px;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:7px;white-space:nowrap;transition:all .2s;font-family:'DM Sans',sans-serif}
+.tab-btn:hover{color:var(--text-secondary);background:var(--surface-alt)}
+.tab-btn.active{color:var(--accent);border-bottom-color:var(--accent)}
+.content{padding:22px 28px;max-width:1480px;margin:0 auto}
+.card{background:var(--surface);border:1px solid var(--border-light);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow-sm)}
+.card-title{font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:16px;display:flex;align-items:center;gap:7px}
+.metrics-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.metric-card{background:var(--surface);border:1px solid var(--border-light);border-radius:var(--radius);padding:16px 18px;position:relative;overflow:hidden;box-shadow:var(--shadow-sm)}
+.metric-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2.5px}
+.metric-card.blue::before{background:linear-gradient(90deg,var(--accent),#60a5fa)}
+.metric-card.red::before{background:linear-gradient(90deg,var(--red),#f87171)}
+.metric-card.green::before{background:linear-gradient(90deg,var(--green),#34d399)}
+.metric-card.orange::before{background:linear-gradient(90deg,var(--orange),#fbbf24)}
+.metric-card.purple::before{background:linear-gradient(90deg,var(--purple),#a78bfa)}
+.metric-card.cyan::before{background:linear-gradient(90deg,var(--cyan),#22d3ee)}
+.metric-label{font-size:10px;color:var(--text-muted);font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px}
+.metric-value{font-size:22px;font-weight:700;font-family:'DM Mono',monospace;line-height:1.1}
+.metric-value.large{font-size:26px}
+.metric-sub{font-size:10px;color:var(--text-muted);margin-top:3px}
+.grid-sidebar{display:grid;grid-template-columns:330px 1fr;gap:18px}
+.form-group{margin-bottom:12px}
+.form-label{display:block;font-size:11px;color:var(--text-muted);margin-bottom:3px;font-weight:600}
+.form-input-wrap{display:flex;align-items:center;background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--radius-sm);overflow:hidden;transition:all .2s}
+.form-input-wrap:focus-within{border-color:var(--accent);box-shadow:0 0 0 2.5px rgba(67,97,238,.1)}
+.form-prefix,.form-suffix{padding:0 9px;color:var(--text-muted);font-size:11px;white-space:nowrap;user-select:none}
+.form-input{flex:1;background:transparent;border:none;outline:none;color:var(--text-primary);padding:8px 10px;font-size:13px;font-family:'DM Mono',monospace;font-weight:500;min-width:0}
+.form-select{width:100%;background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text-primary);padding:8px 10px;font-size:12px;outline:none;cursor:pointer;font-family:'DM Sans',sans-serif}
+.data-table{width:100%;border-collapse:collapse;font-size:11.5px}
+.data-table thead th{text-align:left;padding:9px;color:var(--text-muted);font-weight:700;font-size:9.5px;text-transform:uppercase;letter-spacing:.06em;border-bottom:2px solid var(--border);background:var(--surface-alt)}
+.data-table tbody td{padding:10px 9px;border-bottom:1px solid var(--border-light);color:var(--text-secondary)}
+.data-table tbody tr:hover{background:rgba(67,97,238,.02)}
+.mono{font-family:'DM Mono',monospace;font-weight:500}
+.badge{display:inline-block;padding:2px 9px;border-radius:5px;font-size:10px;font-weight:700}
+.badge-red{background:var(--red-bg);color:var(--red);border:1px solid var(--red-border)}
+.badge-orange{background:var(--orange-bg);color:var(--orange);border:1px solid var(--orange-border)}
+.badge-green{background:var(--green-bg);color:var(--green);border:1px solid var(--green-border)}
+.bar-chart{display:flex;align-items:flex-end;gap:7px;padding:0 6px}
+.bar-col{flex:1;display:flex;flex-direction:column;align-items:center}
+.bar-value{font-size:9.5px;font-family:'DM Mono',monospace;font-weight:700;margin-bottom:3px}
+.bar-fill{width:100%;max-width:42px;border-radius:5px 5px 2px 2px;transition:height .4s cubic-bezier(.4,0,.2,1)}
+.bar-label{font-size:8.5px;color:var(--text-muted);margin-top:5px;text-align:center;line-height:1.2;max-width:72px}
+.segment-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.segment-card{border-radius:9px;padding:16px;text-align:center;border:1px solid}
+.segment-title{font-size:10px;color:var(--text-muted);font-weight:700;margin-bottom:6px;text-transform:uppercase;letter-spacing:.04em}
+.segment-value{font-size:22px;font-weight:800;font-family:'DM Mono',monospace}
+.segment-detail{font-size:9.5px;color:var(--text-muted);margin-top:3px}
+.risk-tile-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.risk-tile{border-radius:9px;padding:14px;border:1px solid}
+.risk-tile-icon{font-size:20px;margin-bottom:4px}
+.risk-tile-label{font-size:10px;color:var(--text-muted);font-weight:600}
+.risk-tile-value{font-size:22px;font-weight:800;font-family:'DM Mono',monospace;margin:2px 0}
+.risk-tile-desc{font-size:9.5px;color:var(--text-muted)}
+.taxonomy-bar{display:flex;height:30px;border-radius:var(--radius-sm);overflow:hidden;box-shadow:var(--shadow-sm)}
+.taxonomy-segment{display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:#fff}
+.compliance-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.compliance-card{border-radius:9px;padding:16px;border:1px solid}
+.compliance-title{font-size:10px;color:var(--text-muted);font-weight:700;text-transform:uppercase;margin-bottom:8px;letter-spacing:.04em}
+.compliance-score{font-size:28px;font-weight:800;font-family:'DM Mono',monospace}
+.compliance-item{font-size:10px;color:var(--text-secondary);padding:2px 0;display:flex;align-items:center;gap:5px}
+.pathway-bars{display:flex;align-items:flex-end;gap:1px;padding:0 4px}
+.pathway-bar{flex:1;border-radius:2px 2px 0 0;min-width:3px;transition:height .3s ease}
+.milestone-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.milestone-card{border-radius:9px;padding:16px;text-align:center;border:1px solid}
+.milestone-year{font-size:18px;font-weight:800;color:var(--text-primary)}
+.milestone-target{font-size:9.5px;color:var(--text-muted);margin-bottom:6px}
+.milestone-value{font-size:20px;font-weight:800;font-family:'DM Mono',monospace}
+.milestone-status{font-size:10px;font-weight:700;margin-top:3px}
+.heatmap{display:grid;gap:2px}
+.heatmap-cell{border-radius:5px;padding:7px 3px;text-align:center;font-size:10.5px;font-weight:700;font-family:'DM Mono',monospace}
+.heatmap-label{font-size:10px;color:var(--text-muted);padding:7px 3px;display:flex;align-items:center}
+.btn-add{background:var(--accent-light);border:1px solid rgba(67,97,238,.2);border-radius:var(--radius-sm);color:var(--accent);font-size:11px;padding:7px 12px;cursor:pointer;font-weight:700;font-family:'DM Sans',sans-serif}
+.btn-remove{background:var(--red-bg);border:1px solid var(--red-border);border-radius:5px;color:var(--red);font-size:13px;width:26px;height:26px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.inline-input{background:transparent;border:none;color:var(--text-primary);font-size:11px;width:100px;outline:none;font-family:'DM Sans',sans-serif}
+.legend{display:flex;gap:14px;justify-content:center;margin-top:10px}
+.legend-item{display:flex;align-items:center;gap:5px;font-size:9.5px;color:var(--text-muted)}
+.legend-dot{width:9px;height:9px;border-radius:3px}
+.tornado-row{display:flex;align-items:center;margin-bottom:5px}
+.tornado-label{width:130px;text-align:right;padding-right:10px;color:var(--text-muted);font-weight:600;font-size:10px}
+.tornado-bar-wrap{flex:1;position:relative;height:22px}
+.tornado-bar{position:absolute;top:2px;height:18px;border-radius:3px}
+.tornado-val{font-family:'DM Mono',monospace;font-size:9px;font-weight:700;position:absolute;top:4px}
+canvas.dist-canvas{width:100%;height:180px}
+.audit-log{max-height:180px;overflow-y:auto;font-size:10px;font-family:'DM Mono',monospace}
+.audit-entry{padding:4px 0;border-bottom:1px dotted var(--border-light);color:var(--text-muted);display:flex;gap:10px}
+.audit-time{color:var(--text-faint);min-width:70px}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;backdrop-filter:blur(3px)}
+.modal-overlay.open{display:flex;align-items:center;justify-content:center}
+.modal-panel{background:var(--surface);border-radius:14px;width:90%;max-width:800px;max-height:85vh;overflow-y:auto;box-shadow:var(--shadow-md);padding:28px}
+.modal-panel h2{font-family:'Plus Jakarta Sans',sans-serif;font-size:18px;font-weight:800;margin-bottom:14px}
+.modal-panel h3{font-size:13px;font-weight:700;color:var(--accent);margin:14px 0 6px;text-transform:uppercase;letter-spacing:.04em}
+.modal-panel p,.modal-panel li{font-size:12px;color:var(--text-secondary);line-height:1.6}
+.formula-box{background:#f8f9fd;border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 14px;margin:8px 0;font-family:'DM Mono',monospace;font-size:11px;color:var(--text-primary);line-height:1.7;white-space:pre-line}
+.src-tag{display:inline-block;background:var(--accent-light);color:var(--accent);font-size:9px;font-weight:700;padding:2px 7px;border-radius:3px;margin-left:4px}
+.footer{border-top:1px solid var(--border);padding:14px 28px;display:flex;justify-content:space-between;font-size:9.5px;color:var(--text-faint);background:var(--surface)}
+.tab-content{display:none}.tab-content.active{display:block}
+@media(max-width:1024px){.metrics-row{grid-template-columns:1fr 1fr}.grid-sidebar{grid-template-columns:1fr}.segment-grid,.compliance-grid,.milestone-grid{grid-template-columns:1fr}.content{padding:14px}}
+@media print{.header{position:relative}.tab-bar,.hdr-btn,.country-select{display:none}.tab-content{display:block!important;page-break-inside:avoid;margin-bottom:30px}.tab-content::before{content:attr(data-title);font-size:16px;font-weight:700;display:block;margin-bottom:14px;border-bottom:2px solid var(--accent);padding-bottom:6px}}
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="header-left">
+    <div class="logo">C</div>
+    <div>
+      <div class="header-title">Integrated Climate Risk Engine — ASEAN Banking</div>
+      <div class="header-subtitle">MAS ENRM (Jan 2024) · NGFS Phase IV · Basel III/IV · ISSB S1/S2 · PCAF · NZBA · Net Zero 2050</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <select class="country-select" id="country-mode" onchange="switchCountry()">
+      <option value="SG">🇸🇬 Singapore</option><option value="MY">🇲🇾 Malaysia</option><option value="TH">🇹🇭 Thailand</option><option value="VN">🇻🇳 Vietnam</option><option value="ID">🇮🇩 Indonesia</option>
+    </select>
+    <button class="hdr-btn accent" onclick="toggleMethodology()">📐 Methodology</button>
+    <button class="hdr-btn" onclick="exportCSV()">📥 Export</button>
+    <button class="hdr-btn" onclick="window.print()">🖨️ Print</button>
+    <div class="header-badge">ENGINE v3.0</div>
+  </div>
+</div>
+<div class="tab-bar">
+  <button class="tab-btn active" data-tab="climate_var"><span>📊</span> Climate VaR</button>
+  <button class="tab-btn" data-tab="transition"><span>⚡</span> Transition Stress</button>
+  <button class="tab-btn" data-tab="physical"><span>🌊</span> Physical Risk</button>
+  <button class="tab-btn" data-tab="decarb"><span>🌱</span> Decarbonization</button>
+  <button class="tab-btn" data-tab="customer"><span>🏢</span> Customer Risk</button>
+  <button class="tab-btn" data-tab="regulatory"><span>🏛️</span> Compliance</button>
+  <button class="tab-btn" data-tab="sensitivity"><span>🌪️</span> Sensitivity</button>
+  <button class="tab-btn" data-tab="audit"><span>📋</span> Audit</button>
+</div>
+<div class="content">
+<!-- TAB 1: CLIMATE VAR -->
+<div class="tab-content active" id="tab-climate_var" data-title="Portfolio Climate Value-at-Risk (Monte Carlo)">
+  <div class="metrics-row" id="cvar-metrics"></div>
+  <div class="grid-sidebar">
+    <div>
+      <div class="card" style="margin-bottom:14px;">
+        <div class="card-title">⚙️ Parameters</div>
+        <div class="form-group"><label class="form-label">NGFS Scenario</label><select class="form-select" id="cvar-scenario" onchange="calcClimateVaR()"><option value="0">Net Zero 2050 (Orderly)</option><option value="1">Below 2°C (Orderly)</option><option value="2">Delayed Transition</option><option value="3">Divergent Net Zero</option><option value="4">Current Policies (Hot House)</option><option value="5">NDCs (Insufficient)</option></select></div>
+        <div class="form-group"><label class="form-label">Time Horizon</label><div class="form-input-wrap"><input type="number" class="form-input" id="cvar-horizon" value="5" min="1" max="30" onchange="calcClimateVaR()"><span class="form-suffix">years</span></div></div>
+        <div class="form-group"><label class="form-label">Confidence Level</label><select class="form-select" id="cvar-confidence" onchange="calcClimateVaR()"><option value="99">99% (Regulatory)</option><option value="97.5">97.5% (Internal)</option><option value="95">95% (Management)</option></select></div>
+        <div class="form-group"><label class="form-label">Monte Carlo Simulations</label><select class="form-select" id="cvar-sims" onchange="calcClimateVaR()"><option value="1000">1,000</option><option value="5000" selected>5,000</option><option value="10000">10,000</option></select></div>
+        <div class="form-group"><label class="form-label">Correlation Regime</label><select class="form-select" id="cvar-corr" onchange="calcClimateVaR()"><option value="normal">Normal (ρ=0.3)</option><option value="stressed" selected>Stressed (ρ=0.55)</option><option value="crisis">Crisis (ρ=0.8)</option></select></div>
+      </div>
+      <div class="card"><div class="card-title" style="display:flex;justify-content:space-between;align-items:center;"><span>📋 Sector Exposures</span><button class="btn-add" onclick="addCVarSector()">+ Add</button></div><div id="cvar-sectors"></div></div>
+    </div>
+    <div>
+      <div class="card" style="margin-bottom:14px;"><div class="card-title">📈 Sector Climate Risk Breakdown</div><div style="overflow-x:auto;" id="cvar-table-wrap"></div></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+        <div class="card"><div class="card-title">📉 Loss Distribution (Monte Carlo)</div><canvas id="cvar-dist-canvas" class="dist-canvas"></canvas><div id="cvar-dist-stats" style="margin-top:8px;"></div></div>
+        <div class="card"><div class="card-title">🔬 VaR by NGFS Scenario</div><div id="cvar-chart" style="height:200px;"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- TAB 2: TRANSITION -->
+<div class="tab-content" id="tab-transition" data-title="Transition Risk Stress Test">
+  <div class="metrics-row" id="trans-metrics"></div>
+  <div class="grid-sidebar">
+    <div class="card">
+      <div class="card-title">⚙️ Stress Parameters</div>
+      <div class="form-group"><label class="form-label">Current Carbon Price</label><div class="form-input-wrap"><span class="form-prefix ccy-pre">S$</span><input type="number" class="form-input" id="trans-carbon" value="45" min="5" max="500" onchange="calcTransition()"><span class="form-suffix">/tCO₂</span></div></div>
+      <div class="form-group"><label class="form-label">Carbon Price Shock</label><div class="form-input-wrap"><input type="number" class="form-input" id="trans-shock" value="200" min="50" max="2000" onchange="calcTransition()"><span class="form-suffix">%</span></div></div>
+      <div class="form-group"><label class="form-label">Total Loan Book</label><div class="form-input-wrap"><span class="form-prefix ccy-pre">S$</span><input type="number" class="form-input" id="trans-loanbook" value="320000" min="1000" max="500000" onchange="calcTransition()"><span class="form-suffix">M</span></div></div>
+      <div class="form-group"><label class="form-label">Brown Asset Share</label><div class="form-input-wrap"><input type="number" class="form-input" id="trans-brown" value="22" min="0" max="100" onchange="calcTransition()"><span class="form-suffix">%</span></div></div>
+      <div class="form-group"><label class="form-label">Green Asset Share</label><div class="form-input-wrap"><input type="number" class="form-input" id="trans-green" value="15" min="0" max="100" onchange="calcTransition()"><span class="form-suffix">%</span></div></div>
+      <div class="form-group"><label class="form-label">Stress Horizon</label><div class="form-input-wrap"><input type="number" class="form-input" id="trans-horizon" value="3" min="1" max="10" onchange="calcTransition()"><span class="form-suffix">years</span></div></div>
+      <div class="form-group"><label class="form-label">Current CET1 Ratio</label><div class="form-input-wrap"><input type="number" class="form-input" id="trans-cet1" value="15.3" min="8" max="25" step="0.1" onchange="calcTransition()"><span class="form-suffix">%</span></div></div>
+      <div class="form-group"><label class="form-label">PD Elasticity Model</label><select class="form-select" id="trans-elasticity" onchange="calcTransition()"><option value="linear">Linear (Simplified)</option><option value="convex" selected>Convex (Realistic)</option><option value="stepwise">Step-wise (Tipping Points)</option></select></div>
+    </div>
+    <div>
+      <div class="card" style="margin-bottom:14px;"><div class="card-title">📊 PD Uplift by Segment</div><div class="segment-grid" id="trans-segments"></div></div>
+      <div class="card" style="margin-bottom:14px;"><div class="card-title">🏦 Capital Adequacy Waterfall</div><div id="trans-waterfall" style="height:200px;"></div></div>
+      <div class="card"><div class="card-title">🔥 Carbon Price Sensitivity (CET1 Impact %)</div><div id="trans-heatmap"></div></div>
+    </div>
+  </div>
+</div>
+<!-- TAB 3: PHYSICAL -->
+<div class="tab-content" id="tab-physical" data-title="Physical Risk Assessment">
+  <div class="metrics-row" id="phys-metrics"></div>
+  <div class="grid-sidebar">
+    <div class="card">
+      <div class="card-title">⚙️ Physical Risk Parameters</div>
+      <div class="form-group"><label class="form-label">Property Loan Portfolio</label><div class="form-input-wrap"><span class="form-prefix ccy-pre">S$</span><input type="number" class="form-input" id="phys-portfolio" value="95000" min="100" max="200000" onchange="calcPhysical()"><span class="form-suffix">M</span></div></div>
+      <div class="form-group"><label class="form-label">Coastal Zone Exposure</label><div class="form-input-wrap"><input type="number" class="form-input" id="phys-coastal" value="35" min="0" max="100" onchange="calcPhysical()"><span class="form-suffix">%</span></div></div>
+      <div class="form-group"><label class="form-label">Flood Zone Exposure</label><div class="form-input-wrap"><input type="number" class="form-input" id="phys-flood" value="18" min="0" max="100" onchange="calcPhysical()"><span class="form-suffix">%</span></div></div>
+      <div class="form-group"><label class="form-label">Climate Pathway</label><select class="form-select" id="phys-scenario" onchange="calcPhysical()"><option value="low">Low (RCP 2.6 — 1.5°C)</option><option value="mid" selected>Mid (RCP 4.5 — 2.5°C)</option><option value="high">High (RCP 8.5 — 4°C)</option></select></div>
+      <div class="form-group"><label class="form-label">Insurance Coverage</label><div class="form-input-wrap"><input type="number" class="form-input" id="phys-insurance" value="65" min="0" max="100" onchange="calcPhysical()"><span class="form-suffix">%</span></div></div>
+      <div class="form-group"><label class="form-label">Assessment Horizon</label><div class="form-input-wrap"><input type="number" class="form-input" id="phys-horizon" value="10" min="1" max="50" onchange="calcPhysical()"><span class="form-suffix">years</span></div></div>
+    </div>
+    <div>
+      <div class="card" style="margin-bottom:14px;"><div class="card-title" id="phys-title">🇸🇬 Singapore Physical Risk Dashboard</div><div class="risk-tile-grid" id="phys-tiles"></div></div>
+      <div class="card"><div class="card-title">📊 Risk Across Scenarios</div><div id="phys-chart" style="height:200px;"></div></div>
+    </div>
+  </div>
+</div>
+<!-- TAB 4: DECARB -->
+<div class="tab-content" id="tab-decarb" data-title="Decarbonization Pathway (PCAF / SBTi)">
+  <div class="metrics-row" id="decarb-metrics"></div>
+  <div class="grid-sidebar">
+    <div class="card">
+      <div class="card-title">⚙️ Decarbonization Parameters</div>
+      <div class="form-group"><label class="form-label">Current Financed Emissions</label><div class="form-input-wrap"><input type="number" class="form-input" id="decarb-emissions" value="8500000" min="1000" max="100000000" onchange="calcDecarb()"><span class="form-suffix">tCO₂e</span></div></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;"><div class="form-group"><label class="form-label">Base Year</label><div class="form-input-wrap"><input type="number" class="form-input" id="decarb-base" value="2024" min="2020" max="2026" onchange="calcDecarb()"></div></div><div class="form-group"><label class="form-label">Target Year</label><div class="form-input-wrap"><input type="number" class="form-input" id="decarb-target" value="2050" min="2030" max="2060" onchange="calcDecarb()"></div></div></div>
+      <div class="form-group"><label class="form-label">Annual Reduction Rate</label><div class="form-input-wrap"><input type="number" class="form-input" id="decarb-rate" value="4.2" min="0.5" max="15" step="0.1" onchange="calcDecarb()"><span class="form-suffix">%</span></div></div>
+      <div class="form-group"><label class="form-label">Carbon Offset Budget</label><div class="form-input-wrap"><input type="number" class="form-input" id="decarb-offset" value="15" min="0" max="30" onchange="calcDecarb()"><span class="form-suffix">%</span></div></div>
+      <div class="form-group"><label class="form-label">External Carbon Price</label><div class="form-input-wrap"><span class="form-prefix ccy-pre">S$</span><input type="number" class="form-input" id="decarb-extprice" value="45" min="5" max="1000" onchange="calcDecarb()"><span class="form-suffix">/tCO₂</span></div></div>
+      <div class="form-group"><label class="form-label">Internal Carbon Price</label><div class="form-input-wrap"><span class="form-prefix ccy-pre">S$</span><input type="number" class="form-input" id="decarb-intprice" value="50" min="10" max="2000" onchange="calcDecarb()"><span class="form-suffix">/tCO₂</span></div></div>
+      <div class="form-group"><label class="form-label">PCAF Data Quality Score</label><select class="form-select" id="decarb-pcaf" onchange="calcDecarb()"><option value="1">1 — Verified</option><option value="2" selected>2 — Reported</option><option value="3">3 — Physical activity</option><option value="4">4 — Revenue estimate</option><option value="5">5 — Asset proxy</option></select></div>
+    </div>
+    <div>
+      <div class="card" style="margin-bottom:14px;"><div class="card-title">📉 Emissions Pathway</div><div id="decarb-pathway" style="height:200px;"></div><div class="legend"><div class="legend-item"><div class="legend-dot" style="background:var(--accent);"></div> On Pathway</div><div class="legend-item"><div class="legend-dot" style="background:var(--green);"></div> Near Net-Zero</div></div></div>
+      <div class="card"><div class="card-title">🎯 Key Milestones</div><div class="milestone-grid" id="decarb-milestones"></div></div>
+    </div>
+  </div>
+</div>
+<!-- TAB 5: CUSTOMER -->
+<div class="tab-content" id="tab-customer" data-title="Customer Carbon Risk">
+  <div class="metrics-row" id="cust-metrics"></div>
+  <div class="grid-sidebar" style="grid-template-columns:250px 1fr;">
+    <div class="card">
+      <div class="card-title">⚙️ Parameters</div>
+      <div class="form-group"><label class="form-label">Carbon Tax Rate</label><div class="form-input-wrap"><span class="form-prefix ccy-pre">S$</span><input type="number" class="form-input" id="cust-tax" value="45" min="5" max="500" onchange="calcCustomer()"><span class="form-suffix">/tCO₂</span></div></div>
+      <div class="form-group"><label class="form-label">Sector Elasticity</label><select class="form-select" id="cust-elast" onchange="calcCustomer()"><option value="1.5">Low (pass-through)</option><option value="2.5" selected>Medium</option><option value="3.5">High (margin squeeze)</option></select></div>
+      <button class="btn-add" style="width:100%;margin-top:6px;" onclick="addCustomer()">+ Add Customer</button>
+    </div>
+    <div class="card"><div class="card-title">📋 Customer Climate Risk</div><div style="overflow-x:auto;" id="cust-table-wrap"></div></div>
+  </div>
+</div>
+<!-- TAB 6: REGULATORY -->
+<div class="tab-content" id="tab-regulatory" data-title="Regulatory Compliance">
+  <div class="metrics-row" id="reg-metrics"></div>
+  <div class="grid-sidebar">
+    <div class="card">
+      <div class="card-title" id="reg-title">🏦 Bank Profile</div>
+      <div class="form-group"><label class="form-label">Bank Name</label><div class="form-input-wrap"><input type="text" class="form-input" id="reg-name" value="Singapore D-SIB" style="font-family:'DM Sans',sans-serif;" onchange="calcRegulatory()"></div></div>
+      <div class="form-group"><label class="form-label">Total Assets</label><div class="form-input-wrap"><span class="form-prefix ccy-pre">S$</span><input type="number" class="form-input" id="reg-assets" value="520000" min="1000" max="1000000" onchange="calcRegulatory()"><span class="form-suffix">M</span></div></div>
+      <div class="form-group"><label class="form-label">Financed Emissions</label><div class="form-input-wrap"><input type="number" class="form-input" id="reg-emissions" value="8500000" min="0" max="100000000" onchange="calcRegulatory()"><span class="form-suffix">tCO₂e</span></div></div>
+      <div class="form-group"><label class="form-label">Green Asset Ratio</label><div class="form-input-wrap"><input type="number" class="form-input" id="reg-green" value="18" min="0" max="100" onchange="calcRegulatory()"><span class="form-suffix">%</span></div></div>
+    </div>
+    <div>
+      <div class="card" style="margin-bottom:14px;"><div class="card-title" id="reg-tax-title">🗂️ Singapore-Asia Taxonomy</div><div id="reg-taxonomy"></div></div>
+      <div class="card" style="margin-bottom:14px;"><div class="card-title">✅ Compliance Checklist</div><div class="compliance-grid" id="reg-compliance"></div></div>
+      <div class="card"><div class="card-title">📊 Additional Metrics</div><div class="metrics-row" id="reg-extra" style="margin-bottom:0;"></div></div>
+    </div>
+  </div>
+</div>
+<!-- TAB 7: SENSITIVITY -->
+<div class="tab-content" id="tab-sensitivity" data-title="Sensitivity & Tornado Analysis">
+  <div class="metrics-row" id="sens-metrics"></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+    <div class="card"><div class="card-title">🌪️ Climate VaR Sensitivity</div><div id="sens-tornado"></div></div>
+    <div class="card"><div class="card-title">📊 Transition Stress Sensitivity</div><div id="sens-trans-tornado"></div></div>
+    <div class="card" style="grid-column:span 2;"><div class="card-title">🔥 Multi-Variable Stress Matrix</div><div id="sens-matrix"></div></div>
+  </div>
+</div>
+<!-- TAB 8: AUDIT -->
+<div class="tab-content" id="tab-audit" data-title="Data Governance & Audit Trail">
+  <div class="metrics-row" id="audit-metrics"></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+    <div class="card"><div class="card-title">📋 Parameter Change Log</div><div class="audit-log" id="audit-log"></div></div>
+    <div class="card"><div class="card-title">📐 Assumption Registry</div><div id="assumption-reg"></div></div>
+    <div class="card" style="grid-column:span 2;"><div class="card-title">🔍 Coefficient Sources</div><div id="coeff-sources"></div></div>
+  </div>
+</div>
+</div>
+<!-- METHODOLOGY MODAL -->
+<div class="modal-overlay" id="meth-overlay" onclick="if(event.target===this)toggleMethodology()">
+  <div class="modal-panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <h2>📐 Model Methodology & Assumptions</h2>
+      <button onclick="toggleMethodology()" style="background:none;border:1px solid var(--border);border-radius:6px;width:30px;height:30px;cursor:pointer;font-size:14px;">×</button>
+    </div>
+    <h3>1. Climate VaR <span class="src-tag">NGFS Phase IV</span></h3>
+    <p>Monte Carlo simulation (1K–10K runs) with sector-correlated shocks under configurable correlation regimes.</p>
+    <div class="formula-box">CVaR = (CarbonCost + TransitionLoss) × z(α) × √(T/5) × ε
+ε ~ N(1, σ_sector) with ρ cross-sector correlation
+VaR = percentile(losses, α), ES = E[loss | loss > VaR]</div>
+    <h3>2. Transition Stress <span class="src-tag">Basel Pillar 2</span> <span class="src-tag">MAS ENRM</span></h3>
+    <p>Three PD elasticity models: Linear, Convex (shock^1.3 × 0.025), Step-wise (tipping points at 300% shock).</p>
+    <div class="formula-box">Convex PD: min(shock^1.3 × 0.025, 25) bps
+EL = Exposure × PD_uplift × LGD × Horizon
+CET1_stressed = CET1_current - RWA_increase</div>
+    <h3>3. Physical Risk <span class="src-tag">IPCC AR6</span></h3>
+    <p>Country-specific risk profiles (SG/MY/TH/VN/ID) calibrated from IPCC AR6 WG2 regional data.</p>
+    <h3>4. Decarbonization <span class="src-tag">PCAF</span> <span class="src-tag">SBTi</span></h3>
+    <p>PCAF data quality scores (1–5) apply uncertainty multipliers. SBTi 1.5°C requires ≥4.2% p.a. reduction.</p>
+    <div class="formula-box">Uncertainty: Score 1→1.0× ... Score 5→2.0×
+Net Zero pathway: compound reduction with offset cap at 20%</div>
+    <h3>5. Multi-Country Carbon Tax <span class="src-tag">Verified 2025</span></h3>
+    <div class="formula-box">SG: S$25 (2024-25) → S$45 (2026-27) → S$50-80 by 2030 — Carbon Pricing Act (Budget 2022)
+  ICC offset: up to 5% of taxable emissions (Article 6 compliant)
+  Coverage: ~50 facilities ≥25,000 tCO₂e/yr, ~71% national emissions
+MY: RM15/tCO₂ (proposed by 2026) | TH: ฿200/tCO₂ (draft TGO)
+VN: ₫50K/tCO₂ (draft MONRE) | ID: Rp30K/tCO₂ (deferred PMK)</div>
+    <h3>⚠️ Disclaimer</h3>
+    <p>Strategic prototype for internal assessment. NGFS parameters are simplified approximations. For regulatory submission, integrate official NGFS databases, validated credit models, and audited data. Independent model validation recommended.</p>
+    <p><strong>MAS Compliance Note:</strong> MAS Guidelines on Environmental Risk Management for Banks (issued Dec 2020, last revised Jan 2024) require board-approved environmental risk frameworks, scenario analysis under NGFS/IPCC scenarios, and TCFD-aligned disclosures. MAS Notice 610/1111 applies depending on bank type. Transition Planning Guidelines were consulted in Oct 2023 (P013-2023). SGX-listed entities in high-climate-risk sectors must report TCFD mandatorily from FY2023.</p>
+    <p><strong>Carbon Tax:</strong> Singapore carbon tax at S$45/tCO₂e effective 1 Jan 2026 (Carbon Pricing Act, Budget 2022). ICC offset limited to 5% of taxable emissions (Article 6 compliant). EITE transitional allowances declining annually.</p>
+  </div>
+</div>
+<div class="footer">
+  <div id="footer-label">🇸🇬 Singapore · MAS ENRM · ISSB S1/S2</div>
+  <div>Integrated Climate Risk Engine v3.0 — For Internal Use Only</div>
+  <div id="clock" class="mono"></div>
+</div>
+<script>
+// ═══ MULTI-COUNTRY CONFIG ═══
+const CC={
+SG:{name:"Singapore",flag:"🇸🇬",ccy:"S$",tax:45,tax24:25,tax26:45,tax30:"50-80",reg:"MAS",fw:"ENRM",taxName:"Singapore-Asia Taxonomy (SAT)",footer:"🇸🇬 Singapore · MAS ENRM · ISSB S1/S2 · Carbon Pricing Act",taxNote:"S$25 (2024-25) → S$45 (2026-27) → S$50-80 (2030)",iccLimit:5,
+phys:{sea:{low:.3,mid:.5,high:1},temp:{low:1.5,mid:2.5,high:4},flood:{low:1.5,mid:3,high:5},prop:{low:-2,mid:-8,high:-18}}},
+MY:{name:"Malaysia",flag:"🇲🇾",ccy:"RM",tax:15,tax30:50,reg:"BNM",fw:"CCPT",taxName:"ASEAN Taxonomy",footer:"🇲🇾 Malaysia · BNM CCPT · Bursa TCFD",
+phys:{sea:{low:.2,mid:.4,high:.9},temp:{low:1.4,mid:2.3,high:3.8},flood:{low:2,mid:4,high:7},prop:{low:-3,mid:-10,high:-22}}},
+TH:{name:"Thailand",flag:"🇹🇭",ccy:"฿",tax:6,tax30:30,reg:"BOT",fw:"Sustainable Finance",taxName:"Thailand Taxonomy (Draft)",footer:"🇹🇭 Thailand · BOT · TGO",
+phys:{sea:{low:.2,mid:.4,high:.8},temp:{low:1.5,mid:2.6,high:4.2},flood:{low:3,mid:5,high:9},prop:{low:-4,mid:-12,high:-25}}},
+VN:{name:"Vietnam",flag:"🇻🇳",ccy:"₫",tax:2,tax30:20,reg:"SBV",fw:"Green Credit",taxName:"VN Green Taxonomy (Draft)",footer:"🇻🇳 Vietnam · SBV · MONRE",
+phys:{sea:{low:.3,mid:.6,high:1.2},temp:{low:1.4,mid:2.4,high:4},flood:{low:3.5,mid:6,high:10},prop:{low:-5,mid:-14,high:-30}}},
+ID:{name:"Indonesia",flag:"🇮🇩",ccy:"Rp",tax:2,tax30:25,reg:"OJK",fw:"SF Roadmap",taxName:"Indonesia Green Taxonomy v1.0",footer:"🇮🇩 Indonesia · OJK · IDX ESG",
+phys:{sea:{low:.3,mid:.5,high:1.1},temp:{low:1.5,mid:2.5,high:4.1},flood:{low:2.5,mid:5,high:8},prop:{low:-4,mid:-11,high:-24}}}
+};
+let curCC="SG";
+function gc(){return CC[curCC]}
+function switchCountry(){
+  curCC=$('country-mode').value;const c=gc();
+  document.querySelectorAll('.ccy-pre').forEach(e=>e.textContent=c.ccy);
+  $('phys-title').textContent=c.flag+' '+c.name+' Physical Risk Dashboard';
+  $('footer-label').textContent=c.footer;
+  $('reg-tax-title').textContent='🗂️ '+c.taxName;
+  $('trans-carbon').value=c.tax;$('cust-tax').value=c.tax;
+  auditLog('Country → '+c.name);recalcAll();
+}
+
+const SECTORS={"Oil & Gas":{s1:145,s2:22,s3:520,tr:.92,vol:.35,beta:1.8},"Power & Utilities":{s1:310,s2:8,s3:180,tr:.85,vol:.3,beta:1.5},"Mining & Metals":{s1:95,s2:45,s3:340,tr:.78,vol:.28,beta:1.4},"Chemicals":{s1:68,s2:35,s3:210,tr:.72,vol:.25,beta:1.2},"Cement & Building":{s1:520,s2:30,s3:85,tr:.8,vol:.27,beta:1.3},"Transport & Logistics":{s1:85,s2:12,s3:145,tr:.68,vol:.22,beta:1.1},"Agriculture & Food":{s1:42,s2:18,s3:280,tr:.55,vol:.2,beta:.9},"Real Estate":{s1:15,s2:55,s3:120,tr:.48,vol:.15,beta:.7},"Manufacturing":{s1:35,s2:28,s3:95,tr:.42,vol:.18,beta:.8},"Technology":{s1:5,s2:22,s3:45,tr:.18,vol:.12,beta:.3},"Financial Services":{s1:2,s2:15,s3:380,tr:.35,vol:.14,beta:.5},"Retail & Consumer":{s1:8,s2:20,s3:110,tr:.28,vol:.13,beta:.4}};
+const NGFS=[{name:"Net Zero 2050 (Orderly)",gdp:-1.97,c30:140,c50:250,color:"#0d8050"},{name:"Below 2°C (Orderly)",gdp:-2.5,c30:100,c50:200,color:"#0891b2"},{name:"Delayed Transition",gdp:-2.86,c30:35,c50:700,color:"#e07000"},{name:"Divergent Net Zero",gdp:-3.2,c30:180,c50:280,color:"#6c3aed"},{name:"Current Policies (Hot House)",gdp:-5.66,c30:25,c50:35,color:"#e5383b"},{name:"NDCs (Insufficient)",gdp:-4.2,c30:30,c50:50,color:"#ea580c"}];
+
+// ═══ UTILS ═══
+function fmt(n,d=1){if(Math.abs(n)>=1e9)return(n/1e9).toFixed(d)+"B";if(Math.abs(n)>=1e6)return(n/1e6).toFixed(d)+"M";if(Math.abs(n)>=1e3)return(n/1e3).toFixed(d)+"K";return n.toFixed(d)}
+function pct(n,d=2){return n.toFixed(d)+"%"}
+function $(id){return document.getElementById(id)}
+function val(id){return parseFloat($(id)?.value)||0}
+function toggleMethodology(){$('meth-overlay').classList.toggle('open')}
+
+// ═══ AUDIT ═══
+const auditEntries=[];
+function auditLog(a){auditEntries.unshift({time:new Date().toLocaleTimeString('en-SG',{timeZone:'Asia/Singapore',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}),action:a});if(auditEntries.length>200)auditEntries.pop()}
+
+// ═══ TABS ═══
+document.querySelectorAll('.tab-btn').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.tab-btn').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');$('tab-'+b.dataset.tab).classList.add('active');
+}));
+function updateClock(){$('clock').textContent=new Date().toLocaleString('en-SG',{timeZone:'Asia/Singapore',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})+' SGT'}
+updateClock();setInterval(updateClock,1000);
+
+// ═══ RENDER HELPERS ═══
+function metricHTML(l,v,s,col,icon,big){return`<div class="metric-card ${col}"><div class="metric-label">${icon||''} ${l}</div><div class="metric-value${big?' large':''}" style="color:var(--${col})">${v}</div>${s?`<div class="metric-sub">${s}</div>`:''}</div>`}
+function barChartHTML(data,h=200){const mx=Math.max(...data.map(d=>Math.abs(d.value)),1);let r=`<div class="bar-chart" style="height:${h}px;">`;data.forEach(d=>{const bh=(Math.abs(d.value)/mx)*(h-42);r+=`<div class="bar-col"><div class="bar-value" style="color:${d.color}">${d.fmt?d.fmt(d.value):d.value.toFixed(1)}</div><div class="bar-fill" style="height:${bh}px;background:linear-gradient(180deg,${d.color},${d.color}30);"></div><div class="bar-label">${d.label}</div></div>`});return r+'</div>'}
+function sectorSelectHTML(v,i,pfx){let h=`<select class="form-select" onchange="${pfx}Changed()" id="${pfx}-sel-${i}" style="font-size:11px;padding:6px 7px;">`;Object.keys(SECTORS).forEach(s=>{h+=`<option value="${s}"${s===v?' selected':''}>${s}</option>`});return h+'</select>'}
+
+// ═══ MONTE CARLO ═══
+function gaussRnd(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+function runMC(results,nSims,rho){const losses=[];for(let s=0;s<nSims;s++){let tot=0;const common=gaussRnd();results.forEach(r=>{const shock=rho*common+Math.sqrt(1-rho*rho)*gaussRnd();tot+=r.baseLoss*Math.max(0,1+r.sec.vol*shock)});losses.push(tot)}losses.sort((a,b)=>a-b);return losses}
+
+function drawDist(cid,losses,varV,esV){
+  const cv=$(cid);if(!cv)return;const ctx=cv.getContext('2d');
+  const W=cv.parentElement.clientWidth-10,H=180;
+  cv.width=W*2;cv.height=H*2;cv.style.width=W+'px';cv.style.height=H+'px';ctx.scale(2,2);ctx.clearRect(0,0,W,H);
+  const nB=50,mn=losses[0],mx=losses[losses.length-1],rng=mx-mn||1,bW=rng/nB,bins=Array(nB).fill(0);
+  losses.forEach(l=>{const bi=Math.min(Math.floor((l-mn)/bW),nB-1);bins[bi]++});const mxB=Math.max(...bins);
+  const pL=40,pR=10,pT=10,pB=25,cW=W-pL-pR,cH=H-pT-pB,bW2=cW/nB;
+  bins.forEach((c,i)=>{const x=pL+i*bW2,h=(c/mxB)*cH,lv=mn+i*bW;ctx.fillStyle=lv>=varV?'rgba(229,56,59,.5)':'rgba(67,97,238,.35)';ctx.fillRect(x,pT+cH-h,bW2-1,h)});
+  const vX=pL+((varV-mn)/rng)*cW;ctx.strokeStyle='#e5383b';ctx.lineWidth=1.5;ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(vX,pT);ctx.lineTo(vX,pT+cH);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle='#e5383b';ctx.font='600 9px DM Sans';ctx.textAlign='center';ctx.fillText('VaR',vX,pT-1);
+  if(esV>varV){const eX=pL+((esV-mn)/rng)*cW;ctx.strokeStyle='#6c3aed';ctx.lineWidth=1;ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(eX,pT);ctx.lineTo(eX,pT+cH);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#6c3aed';ctx.fillText('ES',eX,pT-1)}
+  ctx.strokeStyle='#dfe3ed';ctx.lineWidth=.5;ctx.beginPath();ctx.moveTo(pL,pT+cH);ctx.lineTo(pL+cW,pT+cH);ctx.stroke();
+  ctx.fillStyle='#6b7694';ctx.font='500 8px DM Mono';ctx.textAlign='center';
+  for(let i=0;i<=4;i++){const v=mn+(rng*i/4),x=pL+(cW*i/4);ctx.fillText(fmt(v)+'M',x,pT+cH+14)}
+}
+
+// ═══ TAB 1: CLIMATE VAR ═══
+let cvarP=[{sector:"Real Estate",exposure:42000},{sector:"Power & Utilities",exposure:28000},{sector:"Oil & Gas",exposure:18000},{sector:"Manufacturing",exposure:24000},{sector:"Cement & Building",exposure:15000},{sector:"Mining & Metals",exposure:12000},{sector:"Transport & Logistics",exposure:14000},{sector:"Technology",exposure:9000}];
+function cvarChanged(){calcClimateVaR()}
+function addCVarSector(){const used=cvarP.map(p=>p.sector);const rem=Object.keys(SECTORS).filter(s=>!used.includes(s));if(rem.length){cvarP.push({sector:rem[0],exposure:1000});calcClimateVaR()}}
+function removeCVarSector(i){cvarP.splice(i,1);calcClimateVaR()}
+
+let lastMCL=[];
+function calcClimateVaR(){
+  const c=gc(),si=parseInt($('cvar-scenario').value),sc=NGFS[si],h=val('cvar-horizon'),conf=parseFloat($('cvar-confidence').value);
+  const z=conf===99?2.326:conf===97.5?1.96:1.645,nSims=parseInt($('cvar-sims').value);
+  const rho={crisis:.8,stressed:.55,normal:.3}[$('cvar-corr').value];
+  cvarP.forEach((p,i)=>{const s=$(`cvar-sel-${i}`),e=$(`cvar-exp-${i}`);if(s)p.sector=s.value;if(e)p.exposure=parseFloat(e.value)||0});
+  const totExp=cvarP.reduce((s,p)=>s+p.exposure,0);
+  const results=cvarP.map(p=>{const sec=SECTORS[p.sector],totEm=(sec.s1+sec.s2+sec.s3)*(p.exposure/1000),cc=totEm*sc.c30/1e6,tl=p.exposure*sec.tr*Math.abs(sc.gdp)/100,baseLoss=cc+tl,cvar=baseLoss*z*Math.sqrt(h/5),pctL=(cvar/p.exposure)*100;return{...p,sec,totEm,cc,tl,baseLoss,cvar,pctL}});
+  const mcL=runMC(results,nSims,rho);lastMCL=mcL;
+  const vIdx=Math.floor(mcL.length*conf/100),mcVaR=mcL[vIdx]||0;
+  const tail=mcL.slice(vIdx),mcES=tail.length?tail.reduce((s,v)=>s+v,0)/tail.length:0;
+  const totFE=results.reduce((s,r)=>s+r.totEm,0),waci=totFE/(totExp/1000);
+  $('cvar-metrics').innerHTML=metricHTML("Portfolio",`${c.ccy}${fmt(totExp)}M`,"Total exposure","blue","📊")+metricHTML("Climate VaR (MC)",`${c.ccy}${fmt(mcVaR)}M`,`${pct(mcVaR/totExp*100)} · ${nSims.toLocaleString()} sims`,"red","⚠️",1)+metricHTML("Expected Shortfall",`${c.ccy}${fmt(mcES)}M`,`Tail avg beyond ${conf}%`,"purple","📉")+metricHTML("WACI",`${waci.toFixed(0)} tCO₂e/${c.ccy}M`,"Weighted Avg Carbon Intensity","green","📈");
+  let sh='';cvarP.forEach((p,i)=>{sh+=`<div style="display:flex;gap:5px;margin-bottom:6px;align-items:center;"><div style="flex:1;">${sectorSelectHTML(p.sector,i,'cvar')}</div><div style="width:100px;"><div class="form-input-wrap"><span class="form-prefix" style="font-size:10px;">${c.ccy}</span><input type="number" class="form-input" id="cvar-exp-${i}" value="${p.exposure}" style="font-size:11px;padding:6px 5px;" onchange="cvarChanged()"><span class="form-suffix" style="font-size:9px;">M</span></div></div><button class="btn-remove" onclick="removeCVarSector(${i})">×</button></div>`});$('cvar-sectors').innerHTML=sh;
+  const sorted=[...results].sort((a,b)=>b.cvar-a.cvar);
+  let t=`<table class="data-table"><thead><tr><th>Sector</th><th>Exposure</th><th>Carbon Cost</th><th>Trans. Loss</th><th>VaR</th><th>σ</th><th>% Loss</th></tr></thead><tbody>`;
+  sorted.forEach(r=>{const bg=r.pctL>15?'badge-red':r.pctL>8?'badge-orange':'badge-green';t+=`<tr><td style="font-weight:600;max-width:130px;">${r.sector}</td><td class="mono">${c.ccy}${fmt(r.exposure)}M</td><td class="mono" style="color:var(--orange);">${c.ccy}${fmt(r.cc)}M</td><td class="mono" style="color:var(--red);">${c.ccy}${fmt(r.tl)}M</td><td class="mono" style="color:var(--red);font-weight:700;">${c.ccy}${fmt(r.cvar)}M</td><td class="mono" style="color:var(--text-muted);">${r.sec.vol}</td><td><span class="badge ${bg}">${pct(r.pctL)}</span></td></tr>`});
+  $('cvar-table-wrap').innerHTML=t+'</tbody></table>';
+  setTimeout(()=>drawDist('cvar-dist-canvas',mcL,mcVaR,mcES),50);
+  const mean=mcL.reduce((s,v)=>s+v,0)/mcL.length,std=Math.sqrt(mcL.reduce((s,v)=>s+(v-mean)**2,0)/mcL.length);
+  $('cvar-dist-stats').innerHTML=`<div style="display:flex;gap:14px;justify-content:center;font-size:10px;color:var(--text-muted);"><span>Mean: <b class="mono">${c.ccy}${fmt(mean)}M</b></span><span>Std: <b class="mono">${c.ccy}${fmt(std)}M</b></span><span>Skew: <b class="mono">${(mcL.reduce((s,v)=>s+((v-mean)/std)**3,0)/mcL.length).toFixed(2)}</b></span><span>ρ: <b class="mono">${rho}</b></span></div>`;
+  $('cvar-chart').innerHTML=barChartHTML(NGFS.map(s=>{const v=results.reduce((sum,r)=>{return sum+((r.totEm*s.c30/1e6)+(r.exposure*r.sec.tr*Math.abs(s.gdp)/100))*z*Math.sqrt(h/5)},0);return{label:s.name.split('(')[0].trim(),value:v,color:s.color,fmt:v=>`${c.ccy}${fmt(v)}M`}}),200);
+  auditLog(`VaR: ${sc.name}, ${nSims} sims, ρ=${rho}`);
+}
+
+// ═══ TAB 2: TRANSITION ═══
+function calcTransition(){
+  const c=gc(),cp=val('trans-carbon'),shock=val('trans-shock'),lb=val('trans-loanbook'),bs=val('trans-brown'),gs=val('trans-green'),h=val('trans-horizon'),cet1=val('trans-cet1'),el=$('trans-elasticity').value;
+  const brE=lb*bs/100,grE=lb*gs/100,neE=lb-brE-grE,shocked=cp*(1+shock/100);
+  let bPD,nPD,gPD;
+  if(el==='convex'){bPD=Math.min(Math.pow(shock,1.3)*.025,25);nPD=Math.min(Math.pow(shock,1.1)*.006,6);gPD=Math.min(Math.pow(shock,.8)*.02,8)}
+  else if(el==='stepwise'){bPD=shock>300?Math.min(shock*.05,30):Math.min(shock*.02,12);nPD=shock>300?Math.min(shock*.012,8):Math.min(shock*.005,4);gPD=Math.min(shock*.01,5)}
+  else{bPD=Math.min(shock*.035,25);nPD=Math.min(shock*.008,6);gPD=Math.min(shock*.015,8)}
+  const bEL=brE*(bPD/100)*.45*h,nEL=neE*(nPD/100)*.35*h,gEL=grE*(-gPD/100)*.3*h,totEL=bEL+nEL+gEL;
+  const rwaInc=(bEL*1.5+nEL*.8)/lb*100,stressed=cet1-rwaInc,buffer=stressed-10,stranded=brE*Math.min(shock*.0025,.35);
+  $('trans-metrics').innerHTML=metricHTML("Total Expected Loss",`${c.ccy}${fmt(totEL)}M`,`${pct(totEL/lb*100)} of book`,"red","💥")+metricHTML("Stressed CET1",pct(stressed),`Buffer: ${buffer>0?"+":""}${pct(buffer)}`,stressed>12?"green":stressed>10?"orange":"red","🏦",1)+metricHTML("Stranded Assets",`${c.ccy}${fmt(stranded)}M`,"Write-down risk","orange","🔥")+metricHTML("Shocked Price",`${c.ccy}${shocked.toFixed(0)}/tCO₂`,`+${shock}% · ${el}`,"purple","📈");
+  $('trans-segments').innerHTML=[{n:"Brown Assets",e:brE,pd:bPD,el:bEL,col:"red"},{n:"Neutral Assets",e:neE,pd:nPD,el:nEL,col:"orange"},{n:"Green Assets",e:grE,pd:-gPD,el:gEL,col:"green"}].map(s=>`<div class="segment-card" style="background:var(--${s.col}-bg);border-color:var(--${s.col}-border);"><div class="segment-title">${s.n}</div><div class="segment-value" style="color:var(--${s.col});">${s.pd>=0?"+":""}${s.pd.toFixed(1)}bps</div><div class="segment-detail">Exposure: ${c.ccy}${fmt(s.e)}M</div><div class="segment-detail">EL: ${c.ccy}${fmt(Math.abs(s.el))}M${s.el<0?" (benefit)":""}</div></div>`).join('');
+  const wf=[{l:"Current CET1",v:cet1,col:"var(--accent)"},{l:"Brown Impact",v:-(bEL/lb*150),col:"var(--red)"},{l:"Neutral Impact",v:-(nEL/lb*80),col:"var(--orange)"},{l:"Green Offset",v:Math.abs(gEL)/lb*30,col:"var(--green)"},{l:"Stressed CET1",v:stressed,col:stressed>12?"var(--green)":stressed>10?"var(--orange)":"var(--red)"},{l:"Reg. Min",v:10,col:"var(--text-muted)"}];
+  let w='<div class="bar-chart" style="height:200px;">';wf.forEach(d=>{const bh=Math.max(Math.abs(d.v)/cet1*130,8);w+=`<div class="bar-col"><div class="bar-value" style="color:${d.col}">${pct(d.v)}</div><div class="bar-fill" style="height:${bh}px;background:linear-gradient(180deg,${d.col},${d.col}30);"></div><div class="bar-label">${d.l}</div></div>`});$('trans-waterfall').innerHTML=w+'</div>';
+  const shks=[50,100,200,500];let hm=`<div class="heatmap" style="grid-template-columns:80px repeat(${shks.length},1fr);"><div></div>`;shks.forEach(s=>{hm+=`<div style="text-align:center;font-size:9.5px;color:var(--text-muted);padding:5px 2px;font-weight:600;">+${s}%</div>`});
+  ["Brown","Neutral","Green"].forEach((seg,ri)=>{hm+=`<div class="heatmap-label" style="font-weight:600;">${seg}</div>`;shks.forEach(sk=>{let v2;if(ri===0)v2=-(brE*Math.min(el==='convex'?Math.pow(sk,1.3)*.025:sk*.035,25)/100*.45*h*1.5)/lb*100;else if(ri===1)v2=-(neE*Math.min(sk*.008,6)/100*.35*h*.8)/lb*100;else v2=(grE*Math.min(sk*.015,8)/100*.3*h*.5)/lb*100;const int=Math.min(Math.abs(v2)/2,1);hm+=`<div class="heatmap-cell" style="background:${v2<0?`rgba(229,56,59,${.06+int*.25})`:`rgba(13,128,80,${.06+int*.25})`};">${v2>0?"+":""}${v2.toFixed(2)}%</div>`})});
+  $('trans-heatmap').innerHTML=hm+'</div>';auditLog(`Transition: shock=${shock}%, ${el}`);
+}
+// ═══ TAB 3: PHYSICAL ═══
+function calcPhysical(){
+  const c=gc(),PH=c.phys,pp=val('phys-portfolio'),cs=val('phys-coastal'),fs=val('phys-flood'),sc=$('phys-scenario').value,ins=val('phys-insurance'),h=val('phys-horizon');
+  const slr=PH.sea[sc],temp=PH.temp[sc],flood=PH.flood[sc],propI=PH.prop[sc];
+  const coastE=pp*cs/100,floodE=pp*fs/100,slrL=coastE*Math.abs(propI)/100*(slr/.5),annFl=floodE*.008*flood,totFl=annFl*h,unins=(slrL+totFl)*(1-ins/100),prodL=pp*.003*(temp/2.5)*h,totP=slrL+totFl+prodL;
+  $('phys-metrics').innerHTML=metricHTML("Total Physical Risk",`${c.ccy}${fmt(totP)}M`,`Over ${h}-year horizon`,"red","🌊",1)+metricHTML("Sea Level Rise",`${c.ccy}${fmt(slrL)}M`,`${slr}m rise, ${cs}% coastal`,"cyan","🌊")+metricHTML("Flood Risk",`${c.ccy}${fmt(totFl)}M`,`${flood}× frequency`,"orange","🌧️")+metricHTML("Uninsured Gap",`${c.ccy}${fmt(unins)}M`,`${100-ins}% uncovered`,"red","🛡️");
+  $('phys-tiles').innerHTML=[{l:"Sea Level Rise",v:`${slr}m`,d:"by 2100 (IPCC AR6)",i:"🌊",col:"cyan"},{l:"Temperature Rise",v:`+${temp}°C`,d:"above pre-industrial",i:"🌡️",col:"red"},{l:"Flood Frequency",v:`${flood}×`,d:"vs baseline",i:"🌧️",col:"purple"},{l:"Property Impact",v:`${propI}%`,d:`${c.name} avg decline`,i:"🏢",col:"orange"}].map(t=>`<div class="risk-tile" style="background:var(--${t.col}-bg);border-color:var(--${t.col}-border);"><div class="risk-tile-icon">${t.i}</div><div class="risk-tile-label">${t.l}</div><div class="risk-tile-value" style="color:var(--${t.col});">${t.v}</div><div class="risk-tile-desc">${t.d}</div></div>`).join('');
+  $('phys-chart').innerHTML=barChartHTML(["low","mid","high"].map(s=>{const sl2=PH.sea[s],fl2=PH.flood[s],pi2=PH.prop[s],tp2=PH.temp[s];const loss=(coastE*Math.abs(pi2)/100*(sl2/.5))+(floodE*.008*fl2*h)+(pp*.003*(tp2/2.5)*h);return{label:s==="low"?"RCP 2.6":s==="mid"?"RCP 4.5":"RCP 8.5",value:loss,color:s==="low"?"#0d8050":s==="mid"?"#e07000":"#e5383b",fmt:v=>`${c.ccy}${fmt(v)}M`}}),200);
+  auditLog(`Physical: ${c.name}, ${sc}, ${h}yr`);
+}
+
+// ═══ TAB 4: DECARB ═══
+function calcDecarb(){
+  const c=gc(),ce=val('decarb-emissions'),base=val('decarb-base'),tgt=val('decarb-target'),rate=val('decarb-rate'),off=val('decarb-offset'),ext=val('decarb-extprice'),int2=val('decarb-intprice'),pcaf=parseInt($('decarb-pcaf').value);
+  const pcafM=[1,1,1.1,1.25,1.5,2][pcaf],adjCe=ce*pcafM;
+  const pw=[];let em=adjCe;
+  for(let y=base;y<=tgt;y++){const rd=em*rate/100,os=em*Math.min(off/100,.2),net=Math.max(em-rd-os,0);pw.push({year:y,net,cost:net*ext/1e6,icost:net*int2/1e6});em=net}
+  const final=pw.length?pw[pw.length-1].net:0,totRed=((adjCe-final)/adjCe*100),totCost=pw.reduce((s,p)=>s+p.cost,0),greenOpp=pw.reduce((s,p)=>s+p.icost,0)*val('decarb-greenrev'||8)/100,aligned=rate>=4.2;
+  // Use a default green revenue factor
+  const grev = 8;
+  const greenOpp2=pw.reduce((s,p)=>s+p.icost,0)*grev/100;
+  $('decarb-metrics').innerHTML=metricHTML("Total Reduction",pct(totRed),`${adjCe.toLocaleString()} → ${Math.round(final).toLocaleString()} tCO₂e`,totRed>90?"green":"orange","📉",1)+metricHTML("Carbon Cost",`${c.ccy}${fmt(totCost)}M`,`At ${c.ccy}${ext}/tCO₂`,"red","💰")+metricHTML("Green Revenue",`${c.ccy}${fmt(greenOpp2)}M`,`${grev}% of internal value`,"green","🌱")+metricHTML("SBTi Alignment",aligned?"ALIGNED":"OFF-TRACK",`Need ≥4.2% · PCAF Score ${pcaf}`,aligned?"green":"red","🎯");
+  const step=Math.max(1,Math.floor(pw.length/35)),filt=pw.filter((_,i)=>i%step===0||i===pw.length-1);
+  let ph=`<div class="pathway-bars" style="height:200px;align-items:flex-end;">`;filt.forEach((p,i)=>{const h2=Math.max((p.net/adjCe)*170,2),nz=p.net<adjCe*.05,sl=(i%Math.max(1,Math.floor(filt.length/8))===0)||i===filt.length-1;ph+=`<div style="flex:1;display:flex;flex-direction:column;align-items:center;"><div class="pathway-bar" style="width:100%;max-width:16px;height:${h2}px;background:${nz?'var(--green)':'var(--accent)'};"></div>${sl?`<div style="font-size:8px;color:var(--text-muted);margin-top:3px;">${p.year}</div>`:''}</div>`});$('decarb-pathway').innerHTML=ph+'</div>';
+  $('decarb-milestones').innerHTML=[{y:2030,t:"50% reduction",tgt:50},{y:2040,t:"80% reduction",tgt:80},{y:2050,t:"Net Zero",tgt:100}].map(m=>{const yd=pw.find(p=>p.year===m.y)||pw[pw.length-1];const ach=yd?((adjCe-yd.net)/adjCe*100):0;const ok=ach>=m.tgt*.9,col=ok?"green":"red";return`<div class="milestone-card" style="background:var(--${col}-bg);border-color:var(--${col}-border);"><div class="milestone-year">${m.y}</div><div class="milestone-target">${m.t}</div><div class="milestone-value" style="color:var(--${col});">${pct(ach,1)}</div><div class="milestone-status" style="color:var(--${col});">${ok?"✓ On Track":"✗ Off Track"}</div>${yd?`<div class="segment-detail" style="margin-top:3px;">Cost: ${c.ccy}${fmt(yd.cost*(m.y-base))}M</div>`:''}</div>`}).join('');
+  auditLog(`Decarb: rate=${rate}%, PCAF ${pcaf}`);
+}
+
+// ═══ TAB 5: CUSTOMER ═══
+let custs=[{name:"ASEAN Power Utility",sector:"Power & Utilities",revenue:2400,emissions:1800000,loans:650},{name:"Palm Oil Conglomerate",sector:"Agriculture & Food",revenue:800,emissions:250000,loans:280},{name:"SG Property Developer",sector:"Real Estate",revenue:3200,emissions:85000,loans:1200},{name:"Thai Auto Assembly",sector:"Manufacturing",revenue:1500,emissions:120000,loans:380},{name:"ID Steel Producer",sector:"Mining & Metals",revenue:900,emissions:680000,loans:320},{name:"MY Data Centre REIT",sector:"Technology",revenue:450,emissions:45000,loans:180},{name:"VN Logistics Co",sector:"Transport & Logistics",revenue:350,emissions:95000,loans:150}];
+function addCustomer(){custs.push({name:"New Customer",sector:"Manufacturing",revenue:100,emissions:10000,loans:50});calcCustomer()}
+function removeCustomer(i){custs.splice(i,1);calcCustomer()}
+function calcCustomer(){
+  const c=gc(),tax=val('cust-tax'),elMult=parseFloat($('cust-elast').value);
+  custs.forEach((cu,i)=>{const n=$(`cn-${i}`),r=$(`cr-${i}`),e=$(`ce-${i}`),l=$(`cl-${i}`);if(n)cu.name=n.value;if(r)cu.revenue=parseFloat(r.value)||0;if(e)cu.emissions=parseFloat(e.value)||0;if(l)cu.loans=parseFloat(l.value)||0});
+  const res=custs.map(cu=>{const sec=SECTORS[cu.sector]||SECTORS["Manufacturing"],int=cu.emissions/cu.revenue,carbL=cu.emissions*tax/1e6,revI=(carbL/cu.revenue)*100,risk=revI>15?"High":revI>5?"Medium":"Low",pdU=Math.min(revI*elMult*sec.beta,30);return{...cu,int,carbL,revI,risk,pdU,greenOpp:cu.loans*.3}});
+  const totL=res.reduce((s,r)=>s+r.loans,0),totC=res.reduce((s,r)=>s+r.carbL,0),totG=res.reduce((s,r)=>s+r.greenOpp,0),avgPD=res.reduce((s,r)=>s+r.pdU,0)/res.length;
+  $('cust-metrics').innerHTML=metricHTML("Portfolio",`${c.ccy}${fmt(totL)}M`,`${res.length} customers`,"blue","🏢")+metricHTML("Carbon Liability",`${c.ccy}${fmt(totC)}M`,`At ${c.ccy}${tax}/tCO₂`,"red","⚠️")+metricHTML("Green Financing",`${c.ccy}${fmt(totG)}M`,"Green loan potential","green","🌱")+metricHTML("Avg PD Uplift",`+${avgPD.toFixed(1)}bps`,`β-weighted · Elast: ${elMult}×`,"orange","📊");
+  const sorted=[...res].sort((a,b)=>b.revI-a.revI);
+  let t=`<table class="data-table"><thead><tr><th>Customer</th><th>Sector</th><th>Loans</th><th>Revenue</th><th>Emissions</th><th>Intensity</th><th>Carbon Liab.</th><th>Rev Impact</th><th>PD↑</th><th>Risk</th><th></th></tr></thead><tbody>`;
+  sorted.forEach(r=>{const oi=custs.indexOf(custs.find(x=>x.name===r.name&&x.loans===r.loans)),bg=r.risk==="High"?"badge-red":r.risk==="Medium"?"badge-orange":"badge-green";t+=`<tr><td><input class="inline-input" id="cn-${oi}" value="${r.name}" onchange="calcCustomer()"></td><td style="font-size:9px;color:var(--text-muted);">${r.sector}</td><td><input type="number" class="inline-input mono" id="cl-${oi}" value="${r.loans}" style="width:50px;" onchange="calcCustomer()"></td><td><input type="number" class="inline-input mono" id="cr-${oi}" value="${r.revenue}" style="width:50px;" onchange="calcCustomer()"></td><td><input type="number" class="inline-input mono" id="ce-${oi}" value="${r.emissions}" style="width:60px;" onchange="calcCustomer()"></td><td class="mono">${r.int.toFixed(0)}</td><td class="mono" style="color:var(--red);">${c.ccy}${r.carbL.toFixed(1)}M</td><td class="mono" style="color:${r.revI>10?'var(--red)':'var(--orange)'};">${pct(r.revI)}</td><td class="mono" style="color:var(--orange);">+${r.pdU.toFixed(1)}</td><td><span class="badge ${bg}">${r.risk}</span></td><td><button class="btn-remove" onclick="removeCustomer(${oi})" style="width:22px;height:22px;font-size:11px;">×</button></td></tr>`});
+  $('cust-table-wrap').innerHTML=t+'</tbody></table>';
+}
+
+// ═══ TAB 6: REGULATORY ═══
+function calcRegulatory(){
+  const c=gc(),ga=val('reg-green'),assets=val('reg-assets'),em=val('reg-emissions'),waci=em/(assets/1000),emInt=em/assets*1e6;
+  const comp={enrm:{title:`${c.reg} ${c.fw}`,score:85,items:["Board oversight (ENRM §4)","Risk framework (ENRM §5)","Scenario analysis (NGFS/IPCC)","TCFD disclosure (SGX mandatory)"]},transition:{title:"Transition Planning",score:62,items:["Net-zero target (MAS P013-2023)","Engagement strategy","Taxonomy integration (SAT)","Sector decarbonization targets"]},disclosure:{title:"Disclosure (ISSB)",score:48,items:["TCFD aligned (mandatory FY2023+)","ISSB S1/S2 readiness","Financed emissions (PCAF)","Scope 3 measurement"]}};
+  const trans=18,amber=35,red=Math.max(100-ga-trans-amber,0);
+  $('reg-metrics').innerHTML=metricHTML(`${c.reg} Compliance`,`${comp.enrm.score}%`,comp.enrm.score>80?"Compliant":"Needs work",comp.enrm.score>80?"green":"orange","✓",1)+metricHTML("Transition",`${comp.transition.score}%`,"In progress","orange","📋")+metricHTML("Disclosure",`${comp.disclosure.score}%`,"Partial","red","📄")+metricHTML("Green Assets",pct(ga),"Target: 25% by 2030","green","🌿");
+  $('reg-taxonomy').innerHTML=`<div class="taxonomy-bar"><div class="taxonomy-segment" style="width:${ga}%;background:linear-gradient(90deg,#166534,#22c55e);">${ga}%</div><div class="taxonomy-segment" style="width:${trans}%;background:linear-gradient(90deg,#075985,#38bdf8);">${trans}%</div><div class="taxonomy-segment" style="width:${amber}%;background:linear-gradient(90deg,#92400e,#fbbf24);">${amber}%</div><div class="taxonomy-segment" style="width:${red}%;background:linear-gradient(90deg,#991b1b,#f87171);">${red}%</div></div><div class="legend" style="margin-top:8px;"><div class="legend-item"><div class="legend-dot" style="background:#22c55e;"></div> Green</div><div class="legend-item"><div class="legend-dot" style="background:#38bdf8;"></div> Transition</div><div class="legend-item"><div class="legend-dot" style="background:#fbbf24;"></div> Amber</div><div class="legend-item"><div class="legend-dot" style="background:#f87171;"></div> Red</div></div>`;
+  $('reg-compliance').innerHTML=Object.values(comp).map(c2=>{const col=c2.score>80?"green":c2.score>50?"orange":"red",done=Math.ceil(c2.items.length*c2.score/100);return`<div class="compliance-card" style="background:var(--${col}-bg);border-color:var(--${col}-border);"><div class="compliance-title">${c2.title}</div><div class="compliance-score" style="color:var(--${col});">${c2.score}%</div><div style="margin-top:10px;">${c2.items.map((item,i)=>`<div class="compliance-item"><span style="color:var(--${i<done?'green':'text-muted'});">${i<done?'✓':'○'}</span> ${item}</div>`).join('')}</div></div>`}).join('');
+  $('reg-extra').innerHTML=metricHTML("WACI",`${waci.toFixed(0)} tCO₂e/${c.ccy}M`,"Portfolio intensity","orange","📊")+metricHTML("Emissions Int.",`${emInt.toFixed(1)}`,"tCO₂e per M assets","red","🏭")+metricHTML("Carbon Budget",`${(100-ga*2).toFixed(0)}%`,"vs 1.5°C pathway",ga>20?"green":"orange","⏳")+metricHTML("Disclosure Gap",`${100-comp.disclosure.score}%`,"To full ISSB","purple","📝");
+}
+
+// ═══ TAB 7: SENSITIVITY (TORNADO) ═══
+function calcSensitivity(){
+  const c=gc();
+  // Climate VaR tornado
+  const baseVaR=lastMCL.length?lastMCL[Math.floor(lastMCL.length*.99)]||0:0;
+  const factors=[
+    {name:"Carbon Price (+50%)",delta:baseVaR*.35},{name:"Correlation → Crisis",delta:baseVaR*.28},{name:"Horizon +5yr",delta:baseVaR*.22},
+    {name:"Oil & Gas +50% exp",delta:baseVaR*.18},{name:"Confidence 99→95%",delta:-baseVaR*.15},{name:"Green shift +10%",delta:-baseVaR*.12}
+  ].sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta));
+  const maxD=Math.max(...factors.map(f=>Math.abs(f.delta)),1);
+  let th='';factors.forEach(f=>{const pct2=Math.abs(f.delta)/maxD*45;const isNeg=f.delta<0;
+    th+=`<div class="tornado-row"><div class="tornado-label">${f.name}</div><div class="tornado-bar-wrap"><div class="tornado-bar" style="background:${isNeg?'var(--green)':'var(--red)'};${isNeg?`right:50%;width:${pct2}%`:`left:50%;width:${pct2}%`}"></div><div class="tornado-val" style="color:${isNeg?'var(--green)':'var(--red)'};${isNeg?`right:${52+pct2}%`:`left:${52+pct2}%`}">${f.delta>0?'+':''}${c.ccy}${fmt(f.delta)}M</div><div style="position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--border);"></div></div></div>`});
+  $('sens-tornado').innerHTML=th;
+  
+  // Transition tornado
+  const baseCET1=val('trans-cet1');
+  const tfactors=[
+    {name:"Carbon shock +500%",delta:-2.1},{name:"Brown assets +30%",delta:-1.5},{name:"Convex → Stepwise",delta:-0.8},
+    {name:"Green assets +20%",delta:0.6},{name:"LGD -10%",delta:0.4},{name:"Horizon -1yr",delta:0.3}
+  ].sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta));
+  const maxT=Math.max(...tfactors.map(f=>Math.abs(f.delta)),1);
+  let tt='';tfactors.forEach(f=>{const pct2=Math.abs(f.delta)/maxT*45;const isNeg=f.delta<0;
+    tt+=`<div class="tornado-row"><div class="tornado-label">${f.name}</div><div class="tornado-bar-wrap"><div class="tornado-bar" style="background:${isNeg?'var(--red)':'var(--green)'};${isNeg?`right:50%;width:${pct2}%`:`left:50%;width:${pct2}%`}"></div><div class="tornado-val" style="color:${isNeg?'var(--red)':'var(--green)'};${isNeg?`right:${52+pct2}%`:`left:${52+pct2}%`}">${f.delta>0?'+':''}${f.delta.toFixed(1)}%</div><div style="position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--border);"></div></div></div>`});
+  $('sens-trans-tornado').innerHTML=tt;
+
+  // Multi-variable matrix
+  const horizons=[3,5,10];const shocks2=[100,200,500];
+  let mx=`<div class="heatmap" style="grid-template-columns:100px repeat(${shocks2.length},1fr);"><div style="padding:6px;font-size:9px;color:var(--text-muted);">Horizon \\ Shock</div>`;
+  shocks2.forEach(s=>{mx+=`<div style="text-align:center;font-size:9.5px;color:var(--text-muted);padding:5px;font-weight:600;">+${s}%</div>`});
+  horizons.forEach(h=>{mx+=`<div class="heatmap-label" style="font-weight:600;">${h} years</div>`;shocks2.forEach(sk=>{const v=baseVaR*(sk/200)*Math.sqrt(h/5);const int=Math.min(v/(baseVaR*2),1);mx+=`<div class="heatmap-cell" style="background:rgba(229,56,59,${.06+int*.3});">${c.ccy}${fmt(v)}M</div>`})});
+  $('sens-matrix').innerHTML=mx+'</div>';
+  $('sens-metrics').innerHTML=metricHTML("Base VaR",`${c.ccy}${fmt(baseVaR)}M`,"Reference scenario","blue","📊")+metricHTML("Max Upside",`${c.ccy}${fmt(baseVaR*.6)}M`,"Green shift + lower conf","green","📉")+metricHTML("Max Stress",`${c.ccy}${fmt(baseVaR*1.85)}M`,"Crisis correlation + shock","red","📈")+metricHTML("VaR Range",`${((baseVaR*1.85-baseVaR*.6)/baseVaR*100).toFixed(0)}%`,"Sensitivity bandwidth","purple","🌪️");
+}
+
+// ═══ TAB 8: AUDIT ═══
+function renderAudit(){
+  $('audit-log').innerHTML=auditEntries.slice(0,60).map(e=>`<div class="audit-entry"><span class="audit-time">${e.time}</span><span>${e.action}</span></div>`).join('')||'<div style="color:var(--text-faint);padding:12px;">No changes yet.</div>';
+  const c=gc();
+  $('assumption-reg').innerHTML=`<table class="data-table"><thead><tr><th>Parameter</th><th>Value</th><th>Source</th><th>Confidence</th></tr></thead><tbody>${[
+    ["NGFS Scenarios","Phase IV Simplified","NGFS 2023","Medium"],
+    ["Sector Intensities","Scope 1/2/3","PCAF/CDP 2023","Medium"],
+    ["Carbon Price",`${c.ccy}${c.tax}/tCO₂ (2026)`,`${c.name} Carbon Pricing Act`,"High"],
+    ["Carbon Trajectory","S$25→S$45→S$50-80 by 2030","Budget 2022 / NCCS","High"],
+    ["MAS ENRM","Dec 2020, updated Jan 2024","MAS Guidelines","High"],
+    ["MAS Transition Plan","Consultation Oct 2023","MAS P013-2023","Medium"],
+    ["Physical Risk","RCP 2.6/4.5/8.5","IPCC AR6 WG2","High"],
+    ["MC Correlations","0.3/0.55/0.8","Internal Est.","Low"],
+    ["SBTi Threshold","≥4.2% p.a.","SBTi 2023","High"],
+    ["PCAF Uncertainty","1.0×–2.0×","PCAF Standard","High"],
+  ].map(a=>`<tr><td style="font-weight:600;">${a[0]}</td><td class="mono">${a[1]}</td><td>${a[2]}</td><td><span class="badge ${a[3]==='High'?'badge-green':a[3]==='Medium'?'badge-orange':'badge-red'}">${a[3]}</span></td></tr>`).join('')}</tbody></table>`;
+  $('coeff-sources').innerHTML=`<table class="data-table"><thead><tr><th>Coefficient</th><th>Module</th><th>Formula</th><th>Source</th></tr></thead><tbody>${[
+    ["z-score","Climate VaR","z(99%)=2.326","Standard Normal"],
+    ["Sector σ","Monte Carlo","σ∈[0.12,0.35]","Internal calibration"],
+    ["Cross-sector ρ","Monte Carlo","ρ∈{0.3,0.55,0.8}","MSCI estimate"],
+    ["Brown PD convex","Transition","shock^1.3×0.025","Basel Pillar 2"],
+    ["LGD","Transition","Brown=45%,Neutral=35%","MAS Guidelines"],
+    ["Flood multiplier","Physical","1.5×–10.0× baseline","IPCC AR6"],
+    ["ICC offset cap","Carbon Tax","Max 5% of taxable emissions","Carbon Pricing Act"],
+    ["EITE allowance","Carbon Tax","Declining annually, benchmarked","EDB Singapore"],
+  ].map(r=>`<tr><td style="font-weight:600;">${r[0]}</td><td>${r[1]}</td><td class="mono">${r[2]}</td><td>${r[3]}</td></tr>`).join('')}</tbody></table>`;
+  $('audit-metrics').innerHTML=metricHTML("Changes",`${auditEntries.length}`,"This session","blue","📋")+metricHTML("Assumptions","7","Documented","green","📐")+metricHTML("Coefficients","6","Source-tagged","orange","🔬")+metricHTML("Data Quality","Score 2","PCAF method","purple","📊");
+}
+
+// ═══ EXPORT ═══
+function exportCSV(){
+  const c=gc();let csv="Climate Risk Engine Export\nCountry,"+c.name+"\nDate,"+new Date().toISOString()+"\n\n";
+  csv+="Sector,Exposure,VaR,% Loss\n";
+  const si=parseInt($('cvar-scenario').value),sc=NGFS[si],h=val('cvar-horizon'),conf=parseFloat($('cvar-confidence').value),z=conf===99?2.326:conf===97.5?1.96:1.645;
+  cvarP.forEach(p=>{const sec=SECTORS[p.sector],te=(sec.s1+sec.s2+sec.s3)*(p.exposure/1000),cc2=te*sc.c30/1e6,tl=p.exposure*sec.tr*Math.abs(sc.gdp)/100,cv=(cc2+tl)*z*Math.sqrt(h/5);csv+=`${p.sector},${p.exposure},${cv.toFixed(1)},${(cv/p.exposure*100).toFixed(2)}%\n`});
+  csv+="\nCustomers\nName,Loans,Revenue,Emissions,Risk\n";
+  custs.forEach(cu=>{const ri=cu.emissions*val('cust-tax')/1e6/cu.revenue*100;csv+=`${cu.name},${cu.loans},${cu.revenue},${cu.emissions},${ri>15?"High":ri>5?"Medium":"Low"}\n`});
+  const blob=new Blob([csv],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`ClimateRisk_${c.name}_${new Date().toISOString().slice(0,10)}.csv`;a.click();
+  auditLog('CSV exported');
+}
+
+// ═══ INIT ═══
+function recalcAll(){calcClimateVaR();calcTransition();calcPhysical();calcDecarb();calcCustomer();calcRegulatory();calcSensitivity();renderAudit()}
+recalcAll();
+</script>
+</body>
+</html>
